@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta name="apple-mobile-web-app-title" content="lovelee">
+  <title>lovelee</title>
+  <style>
+    :root {
+      --purple: #7c3aed;
+      --bg: #080808;
+      --surface: #141414;
+      --border: #2a2a2a;
+      --text: #f0f0f0;
+      --muted: #777;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      height: 100svh;
+      height: -webkit-fill-available;
+      overflow: hidden;
+    }
+
+    .screen {
+      display: none;
+      flex-direction: column;
+      height: 100svh;
+      height: -webkit-fill-available;
+      padding: calc(var(--safe-top) + 20px) 24px calc(var(--safe-bottom) + 24px);
+      overflow-y: auto;
+    }
+    .screen.active { display: flex; }
+
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 40px;
+      flex-shrink: 0;
+    }
+
+    .logo { font-size: 20px; font-style: italic; font-weight: 300; letter-spacing: -0.3px; }
+
+    .icon-btn {
+      background: none;
+      border: none;
+      color: var(--muted);
+      font-size: 20px;
+      cursor: pointer;
+      padding: 4px 0 4px 8px;
+      line-height: 1;
+    }
+
+    /* ── Buttons ── */
+    .btn {
+      border: none;
+      border-radius: 14px;
+      padding: 18px 24px;
+      font-size: 17px;
+      font-weight: 600;
+      cursor: pointer;
+      width: 100%;
+      transition: opacity 0.12s;
+      flex-shrink: 0;
+    }
+    .btn:active { opacity: 0.75; }
+    .btn-primary { background: var(--purple); color: #fff; }
+    .btn-ghost { background: var(--surface); color: var(--text); border: 1px solid var(--border); font-weight: 500; }
+
+    /* ── Setup ── */
+    #screen-setup .body {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 20px;
+    }
+    .setup-title { font-size: 26px; font-weight: 700; line-height: 1.2; }
+    .setup-sub { color: var(--muted); font-size: 15px; line-height: 1.6; }
+
+    .field-wrap { display: flex; flex-direction: column; gap: 7px; }
+    .field-label { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.6px; }
+    .text-input, .field-input, .select-input {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 14px 16px;
+      color: var(--text);
+      font-size: 15px;
+      width: 100%;
+      outline: none;
+      -webkit-appearance: none;
+    }
+    .text-input { font-family: 'SF Mono', 'Menlo', monospace; }
+    .text-input:focus, .field-input:focus, .select-input:focus { border-color: var(--purple); }
+
+    /* ── Main ── */
+    #screen-main .body {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .upload-zone {
+      width: 100%;
+      background: var(--surface);
+      border: 2px dashed var(--border);
+      border-radius: 24px;
+      padding: 64px 24px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .upload-zone:active { border-color: var(--purple); background: #1a1020; }
+    .upload-icon { font-size: 52px; margin-bottom: 4px; }
+    .upload-title { font-size: 20px; font-weight: 600; }
+    .upload-sub { color: var(--muted); font-size: 14px; text-align: center; line-height: 1.5; }
+    #file-input { display: none; }
+
+    /* ── Loading ── */
+    #screen-loading .body {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 20px;
+    }
+    .spinner {
+      width: 44px; height: 44px;
+      border: 3px solid var(--border);
+      border-top-color: var(--purple);
+      border-radius: 50%;
+      animation: spin 0.75s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .loading-text { color: var(--muted); font-size: 16px; }
+
+    /* ── Review ── */
+    #screen-review { gap: 12px; }
+    .preview-img {
+      width: 100%;
+      max-height: 160px;
+      object-fit: contain;
+      border-radius: 12px;
+      flex-shrink: 0;
+      background: var(--surface);
+    }
+    .fields { display: flex; flex-direction: column; gap: 10px; flex: 1; overflow-y: auto; padding-bottom: 4px; }
+    .review-actions { display: flex; flex-direction: column; gap: 8px; padding-top: 4px; flex-shrink: 0; }
+
+    /* ── Success ── */
+    #screen-success .body {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      text-align: center;
+    }
+    .success-ring {
+      width: 72px; height: 72px;
+      background: var(--purple);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 30px;
+      margin-bottom: 8px;
+    }
+    .success-title { font-size: 26px; font-weight: 700; }
+    .success-name { color: var(--muted); font-size: 15px; max-width: 280px; line-height: 1.5; }
+    #screen-success .btn { max-width: 240px; margin-top: 20px; }
+
+    /* ── Error banner ── */
+    .error-banner {
+      background: #2a0f0f;
+      border: 1px solid #5c1f1f;
+      border-radius: 10px;
+      padding: 12px 14px;
+      font-size: 14px;
+      color: #fca5a5;
+      display: none;
+    }
+    .error-banner.show { display: block; }
+  </style>
+</head>
+<body>
+
+<!-- SETUP -->
+<div class="screen active" id="screen-setup">
+  <header><span class="logo">lovelee</span></header>
+  <div class="body">
+    <div>
+      <div class="setup-title">One-time setup</div>
+      <div class="setup-sub" style="margin-top:8px">Both values stay on your device only — nothing sensitive is stored in this app.</div>
+    </div>
+    <div class="field-wrap">
+      <div class="field-label">Anthropic API Key</div>
+      <input type="password" class="text-input" id="api-key-input" placeholder="sk-ant-..." autocomplete="off" autocorrect="off" autocapitalize="off">
+    </div>
+    <div class="field-wrap">
+      <div class="field-label">Apps Script URL</div>
+      <input type="password" class="text-input" id="script-url-input" placeholder="https://script.google.com/macros/s/..." autocomplete="off" autocorrect="off" autocapitalize="off">
+    </div>
+    <div class="error-banner" id="setup-error"></div>
+    <button class="btn btn-primary" onclick="saveKey()">Save &amp; Continue</button>
+  </div>
+</div>
+
+<!-- MAIN -->
+<div class="screen" id="screen-main">
+  <header>
+    <span class="logo">lovelee</span>
+    <button class="icon-btn" onclick="showSetup()" title="Change API key">⚙</button>
+  </header>
+  <div class="body">
+    <div class="upload-zone" onclick="document.getElementById('file-input').click()">
+      <div class="upload-icon">📸</div>
+      <div class="upload-title">Add opportunity</div>
+      <div class="upload-sub">Tap to pick a screenshot<br>or photo from your library</div>
+    </div>
+    <input type="file" id="file-input" accept="image/*" onchange="handleFile(event)">
+  </div>
+</div>
+
+<!-- LOADING -->
+<div class="screen" id="screen-loading">
+  <header><span class="logo">lovelee</span></header>
+  <div class="body">
+    <div class="spinner"></div>
+    <div class="loading-text" id="loading-text">Reading opportunity...</div>
+  </div>
+</div>
+
+<!-- REVIEW -->
+<div class="screen" id="screen-review">
+  <header>
+    <span class="logo">lovelee</span>
+    <button class="icon-btn" onclick="showMain()">✕</button>
+  </header>
+  <img class="preview-img" id="preview-img" src="" alt="">
+  <div class="fields">
+    <div class="field-wrap">
+      <div class="field-label">Title</div>
+      <input type="text" class="field-input" id="f-title">
+    </div>
+    <div class="field-wrap">
+      <div class="field-label">Organisation</div>
+      <input type="text" class="field-input" id="f-org">
+    </div>
+    <div class="field-wrap">
+      <div class="field-label">Deadline</div>
+      <input type="text" class="field-input" id="f-deadline" placeholder="yyyy-mm-dd or rolling">
+    </div>
+    <div class="field-wrap">
+      <div class="field-label">URL</div>
+      <input type="url" class="field-input" id="f-url" inputmode="url" autocapitalize="none">
+    </div>
+    <div class="field-wrap">
+      <div class="field-label">Notes</div>
+      <input type="text" class="field-input" id="f-notes">
+    </div>
+    <div class="field-wrap">
+      <div class="field-label">Status</div>
+      <select class="select-input" id="f-status">
+        <option value="open">Open</option>
+        <option value="watching">Watching</option>
+      </select>
+    </div>
+    <div class="field-wrap">
+      <div class="field-label">Priority</div>
+      <select class="select-input" id="f-priority">
+        <option value="Normal">Normal</option>
+        <option value="High">High</option>
+      </select>
+    </div>
+  </div>
+  <div class="review-actions">
+    <div class="error-banner" id="review-error"></div>
+    <button class="btn btn-primary" onclick="addToTracker()">Add to Tracker</button>
+    <button class="btn btn-ghost" onclick="showMain()">Cancel</button>
+  </div>
+</div>
+
+<!-- SUCCESS -->
+<div class="screen" id="screen-success">
+  <header><span class="logo">lovelee</span></header>
+  <div class="body">
+    <div class="success-ring">✓</div>
+    <div class="success-title">Added</div>
+    <div class="success-name" id="success-name"></div>
+    <button class="btn btn-primary" onclick="showMain()">Add another</button>
+  </div>
+</div>
+
+<script>
+const getScriptUrl = () => localStorage.getItem('lovelee_script_url');
+
+// ── Navigation ──────────────────────────────────────────────
+function show(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById('screen-' + id).classList.add('active');
+}
+function showMain() { show('main'); }
+function showSetup() { show('setup'); }
+
+// ── Key storage ─────────────────────────────────────────────
+const getKey = () => localStorage.getItem('lovelee_api_key');
+
+function saveKey() {
+  const key = document.getElementById('api-key-input').value.trim();
+  const url = document.getElementById('script-url-input').value.trim();
+  if (!key.startsWith('sk-ant-')) {
+    showError('setup-error', 'API key should start with sk-ant-');
+    return;
+  }
+  if (!url.startsWith('https://script.google.com/')) {
+    showError('setup-error', 'Script URL should start with https://script.google.com/');
+    return;
+  }
+  localStorage.setItem('lovelee_api_key', key);
+  localStorage.setItem('lovelee_script_url', url);
+  showMain();
+}
+
+window.addEventListener('load', () => { if (getKey() && getScriptUrl()) showMain(); });
+
+// ── File pick ────────────────────────────────────────────────
+async function handleFile(e) {
+  const file = e.target.files[0];
+  e.target.value = '';
+  if (!file) return;
+
+  show('loading');
+  setLoading('Reading opportunity...');
+
+  try {
+    const { base64, dataUrl } = await resizeImage(file);
+    document.getElementById('preview-img').src = dataUrl;
+
+    setLoading('Extracting details with AI...');
+    const extracted = await callClaude(base64);
+
+    fillForm(extracted);
+    show('review');
+  } catch (err) {
+    showMain();
+    alert('Something went wrong:\n' + err.message);
+  }
+}
+
+function setLoading(t) { document.getElementById('loading-text').textContent = t; }
+
+// ── Image resize ─────────────────────────────────────────────
+function resizeImage(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = ev => {
+      const img = new Image();
+      img.onload = () => {
+        const MAX = 1280;
+        let { width: w, height: h } = img;
+        if (w > MAX || h > MAX) {
+          if (w > h) { h = Math.round(h * MAX / w); w = MAX; }
+          else { w = Math.round(w * MAX / h); h = MAX; }
+        }
+        const c = document.createElement('canvas');
+        c.width = w; c.height = h;
+        c.getContext('2d').drawImage(img, 0, 0, w, h);
+        const dataUrl = c.toDataURL('image/jpeg', 0.85);
+        resolve({ base64: dataUrl.split(',')[1], dataUrl });
+      };
+      img.onerror = reject;
+      img.src = ev.target.result;
+    };
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+}
+
+// ── Claude API ───────────────────────────────────────────────
+async function callClaude(base64) {
+  const key = getKey();
+  if (!key) throw new Error('No API key saved');
+
+  const prompt = `You are reading a screenshot for lovelee, a Berlin indie pop artist.
+Extract the music opportunity details and return ONLY valid JSON — no markdown, no explanation:
+{
+  "title": "the opportunity title",
+  "organisation": "the organisation name",
+  "deadline": "yyyy-mm-dd, or rolling if no specific date",
+  "url": "direct application or info URL if visible, else empty string",
+  "notes": "one sentence describing what this opportunity is",
+  "status": "open or watching",
+  "priority": "High or Normal"
+}
+Use status=open if applications are clearly live with a deadline. Use watching if unclear.
+Use priority=High for major international festivals or grants above €5k.`;
+
+  const res = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: {
+      'x-api-key': key,
+      'anthropic-version': '2023-06-01',
+      'content-type': 'application/json',
+      'anthropic-dangerous-direct-browser-access': 'true'
+    },
+    body: JSON.stringify({
+      model: 'claude-haiku-4-5-20251001',
+      max_tokens: 512,
+      messages: [{
+        role: 'user',
+        content: [
+          { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: base64 } },
+          { type: 'text', text: prompt }
+        ]
+      }]
+    })
+  });
+
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.error?.message || 'Claude API error ' + res.status);
+  }
+
+  const data = await res.json();
+  const text = (data.content?.[0]?.text || '').replace(/```json?\n?/g, '').replace(/```/g, '').trim();
+  return JSON.parse(text);
+}
+
+// ── Form ──────────────────────────────────────────────────────
+function fillForm(d) {
+  document.getElementById('f-title').value       = d.title        || '';
+  document.getElementById('f-org').value         = d.organisation || '';
+  document.getElementById('f-deadline').value    = d.deadline     || 'rolling';
+  document.getElementById('f-url').value         = d.url          || '';
+  document.getElementById('f-notes').value       = d.notes        || '';
+  document.getElementById('f-status').value      = d.status === 'open' ? 'open' : 'watching';
+  document.getElementById('f-priority').value    = d.priority === 'High' ? 'High' : 'Normal';
+}
+
+// ── Add to tracker ────────────────────────────────────────────
+async function addToTracker() {
+  const title = document.getElementById('f-title').value.trim();
+  if (!title) { showError('review-error', 'Title is required'); return; }
+
+  const params = new URLSearchParams({
+    action:       'add',
+    title,
+    organisation: document.getElementById('f-org').value.trim(),
+    deadline:     document.getElementById('f-deadline').value.trim(),
+    url:          document.getElementById('f-url').value.trim(),
+    notes:        document.getElementById('f-notes').value.trim(),
+    status:       document.getElementById('f-status').value,
+    priority:     document.getElementById('f-priority').value
+  });
+
+  show('loading');
+  setLoading('Adding to tracker...');
+
+  try {
+    const res = await fetch(getScriptUrl() + '?' + params.toString());
+    const data = await res.json();
+    if (data.success) {
+      document.getElementById('success-name').textContent = title;
+      show('success');
+    } else {
+      throw new Error(data.error || 'Script returned an error');
+    }
+  } catch (err) {
+    show('review');
+    showError('review-error', 'Failed: ' + err.message);
+  }
+}
+
+// ── Error helper ──────────────────────────────────────────────
+function showError(id, msg) {
+  const el = document.getElementById(id);
+  el.textContent = msg;
+  el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), 5000);
+}
+</script>
+</body>
+</html>
